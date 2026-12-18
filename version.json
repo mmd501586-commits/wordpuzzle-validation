@@ -1,9 +1,9 @@
 {
-  "version": "V7.7.4",
+  "version": "V7.7.5",
   "date": "2026-12-18",
-  "status": "graduation",
-  "registeredVersions": 28,
-  "cacheName": "wordpuzzle-main-v774-20261218",
+  "status": "mobile-progress",
+  "registeredVersions": 29,
+  "cacheName": "wordpuzzle-main-v775-20261218",
   "history": [
     {
       "version": "V4.3",
@@ -144,6 +144,11 @@
       "version": "V7.7.4",
       "date": "2026-12-18",
       "summary": "稳定新词比例，分开显示词汇覆盖和毕业进度，连续四次间隔复习通过后毕业"
+    },
+    {
+      "version": "V7.7.5",
+      "date": "2026-12-18",
+      "summary": "手机同排显示五类词数，分列词汇覆盖和毕业进度，倒计时紧邻本轮目标"
     }
   ]
 }

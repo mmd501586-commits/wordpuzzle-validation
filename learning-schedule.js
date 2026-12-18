@@ -74,11 +74,12 @@ function updateDashboard(){
     's-regular':s.regular,'s-focus':s.focus,'s-graduated':s.graduated})){
     byId(id).textContent=value;
   }
-  byId('progress-pill').textContent='覆盖 '+pct(s.seen)+'%';
-  byId('prog-fill').style.width=pct(s.seen)+'%';
-  byId('prog-text').textContent=`已接触 ${s.seen} / ${s.total}`;
-  byId('graduated-fill').style.width=pct(s.graduated)+'%';
-  byId('graduated-text').textContent=`毕业 ${s.graduated} / ${s.total}`;
+  for(const [prefix,count] of [['prog',s.seen],['graduated',s.graduated]]){
+    const percent=pct(count)+'%';
+    byId(prefix+'-fill').style.width=percent;
+    byId(prefix+'-pct').textContent=percent;
+    byId(prefix+'-text').textContent=count+' / '+s.total;
+  }
   saveData();
 }
 function finishMessage(){
