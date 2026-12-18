@@ -57,6 +57,22 @@ function normalizeTransfer(data){
     }
     if(raw.priorityNext!==undefined&&typeof raw.priorityNext!=='boolean')throw Error(`单词 ${key} 的复习标记无效，未导入。`);
     item.priorityNext=raw.priorityNext===true;
+    if(raw.reviewPasses!==undefined){
+      if(!Number.isInteger(raw.reviewPasses)||raw.reviewPasses<0||raw.reviewPasses>4||
+        (status==='wrong'&&raw.reviewPasses!==0))throw Error('间隔复习次数无效，未导入。');
+      item.reviewPasses=raw.reviewPasses;
+    }
+    if(raw.focusReview!==undefined){
+      if(typeof raw.focusReview!=='boolean')throw Error('重点难词标记无效，未导入。');
+      item.focusReview=raw.focusReview;
+    }
+    if(raw.graduatedAt!==undefined){
+      if(!Number.isSafeInteger(raw.graduatedAt)||raw.graduatedAt<=0||item.reviewPasses!==4)
+        throw Error('毕业时间无效，未导入。');
+      item.graduatedAt=raw.graduatedAt;
+    }
+    if(item.reviewPasses===4&&(!item.graduatedAt||item.nextReview||item.priorityNext))
+      throw Error('毕业状态不完整，未导入。');
     if(!vocabulary.has(key)){ignored++;continue;}
     const canonical=vocabulary.get(key);item.w=canonical.w;item.c=canonical.c;
     records.set(key,{item,status:status==='correct'?'correct':item.weight>0?'hard':'fresh'});
@@ -139,7 +155,7 @@ transferEl('import-file').onchange=async event=>{
 };
 transferEl('transfer-policy').onchange=showTransferPreview;
 function buildLearningExport(){
-  return {format:'wordpuzzle-learning',schema:1,version:'V7.7.2',exported:new Date().toISOString(),
+  return {format:'wordpuzzle-learning',schema:1,version:'V7.7.4',exported:new Date().toISOString(),
     poolWrong,poolCorrect,session:localStorage.getItem(ROUND_KEY)};
 }
 function downloadLearningJSON(data,name){

@@ -14,7 +14,7 @@ function stopWordSound() {
   soundRequest++;clearTimeout(soundTimeout);
   if(activeWordAudio){activeWordAudio.pause();activeWordAudio=null;}
   if(window.speechSynthesis)window.speechSynthesis.cancel();
-  document.querySelectorAll('.sound-status').forEach(el=>el.textContent='');
+  document.querySelectorAll('.sound-status,#listen-status').forEach(el=>el.textContent='');
 }
 function playWordSound(word, rate, status) {
   stopWordSound();
@@ -94,16 +94,17 @@ document.body.append(soundDialog);
 soundDialog.addEventListener('close',stopWordSound);
 soundDialog.addEventListener('cancel',stopWordSound);
 function closeWordSound(){stopWordSound();if(soundDialog.open)soundDialog.close();}
-function openWordSound(word){
+function openWordSound(word,passed){
+  soundDialog.setAttribute('aria-label',passed?'单词读音':'错词读音');
   stopWordSound();soundDialog.replaceChildren(createWordSoundContent(word));
   const close=document.createElement('button');close.type='button';close.className='btn-confirm';close.textContent='关闭读音';
   close.onclick=closeWordSound;soundDialog.append(close);soundDialog.showModal();
   playWordSound(word.w,.9,soundDialog.querySelector('.sound-status'));
 }
-function renderWrongWordSound(word){
+function renderWrongWordSound(word,passed=false){
   const row=document.createElement('div');row.className='wrong-word-sound';
   const text=document.createElement('div');text.className='sound-word';text.textContent=`${word.c} → ${word.w}`;
   const button=document.createElement('button');button.type='button';button.className='sound-trigger';
-  button.textContent='🔊';button.setAttribute('aria-label',`读音 ${word.w}`);button.title='听读音';
-  button.onclick=()=>openWordSound(word);row.append(text,button);return row;
+  button.textContent='🔊 听读音';button.setAttribute('aria-label',`读音 ${word.w}`);button.title='听读音';
+  button.onclick=()=>openWordSound(word,passed);row.append(text,button);return row;
 }

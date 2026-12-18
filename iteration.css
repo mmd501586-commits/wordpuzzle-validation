@@ -43,3 +43,14 @@ dialog ol{padding-left:24px;margin-bottom:18px}dialog li{padding:8px 0;font-size
 .settings-panel.open{max-height:60dvh;overflow-y:auto}
 .update-status{font-size:.75rem;margin:0 16px 10px;color:var(--muted)}
 #apply-update[hidden]{display:none}
+
+.progress-bar-wrap{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;color:var(--primary);font-variant-numeric:tabular-nums}
+.progress-track{font-size:.78rem;font-weight:700}
+.progress-track .progress-bar{margin-top:6px;height:6px}
+#graduated-fill{background:var(--amber)}
+.progress-key{grid-column:1/-1;font-size:.76rem;line-height:1.6}
+.progress-key summary{cursor:pointer;padding:4px 0}
+.progress-key p{margin:6px 0;color:var(--muted)}
+#round-graduated{font-size:.84rem;font-weight:700;color:var(--primary);margin:8px auto 12px}
+#start-next[hidden]{display:none}
+@media(max-width:360px){.progress-key{font-size:.7rem}.header{padding-inline:12px}.progress-pill{padding-inline:6px}}
