@@ -6,7 +6,7 @@ function entryMessage(worker,message,timeout=1200){return new Promise(resolve=>{
   channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};worker.postMessage(message,[channel.port2]);
 });}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',event=>{
-  if(event.data?.type==='UNIFIED_DOCUMENT_CHECK')event.ports[0]?.postMessage({version:'V7.7.5'});
+  if(event.data?.type==='UNIFIED_DOCUMENT_CHECK')event.ports[0]?.postMessage({version:'V7.7.6'});
 });
 async function waitEntryWorker(registration,kind){
   const paused=new Set();const deadline=Date.now()+45000;
@@ -16,7 +16,7 @@ async function waitEntryWorker(registration,kind){
       registration.waiting?.postMessage({type:'ACTIVATE_UPDATE'});await new Promise(r=>setTimeout(r,250));continue;
     }
     const status=await entryMessage(registration.active,{type:'GET_UPDATE_STATUS'});
-    if(registration.active?.state==='activated'&&(kind==='bridge'?status?.entry==='root':status?.version==='V7.7.5'))return;
+    if(registration.active?.state==='activated'&&(kind==='bridge'?status?.entry==='root':status?.version==='V7.7.6'))return;
     await new Promise(r=>setTimeout(r,250));
   }
   throw Error('entry worker not ready');
@@ -65,7 +65,9 @@ function handoverEntryProfile(){
 async function initializeUnifiedApplication(start){
   const loading=document.createElement('div');loading.id='entry-loading';loading.setAttribute('role','status');loading.textContent='正在接续学习页面…';document.body.append(loading);
   byId('game').style.display='none';
-  try{await prepareEntryWorkers();recoverLearningTransfer();handoverEntryProfile();loading.remove();byId('game').style.display='';start();}
+  try{await prepareEntryWorkers();recoverLearningTransfer();handoverEntryProfile();
+    await LearningHistory.prepareFocus();
+    loading.remove();byId('game').style.display='';start();}
   catch(error){
     storageFailed=true;loading.textContent='入口接续暂未完成，已保留存档并停止学习。请保持联网后重试，不要清除网站数据。';
     if(localStorage.getItem(TRANSFER_PENDING)){loading.remove();byId('ended').style.display='flex';showTransferRecoveryActions();return;}

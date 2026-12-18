@@ -155,7 +155,7 @@ transferEl('import-file').onchange=async event=>{
 };
 transferEl('transfer-policy').onchange=showTransferPreview;
 function buildLearningExport(){
-  return {format:'wordpuzzle-learning',schema:1,version:'V7.7.5',exported:new Date().toISOString(),
+  return {format:'wordpuzzle-learning',schema:1,version:'V7.7.6',exported:new Date().toISOString(),
     poolWrong,poolCorrect,session:localStorage.getItem(ROUND_KEY)};
 }
 function downloadLearningJSON(data,name){
@@ -173,6 +173,7 @@ function recoverLearningTransfer(){
   const data=transferData(normalized.records);
   const tag=items=>JSON.stringify(items.map(item=>({...item,_wpResetGeneration:journal.generation})));
   localStorage.setItem(RESET_GENERATION_KEY,journal.generation);
+  FocusRestore.clear();
   localStorage.setItem(PROFILE_PREFIX+'wp_wrong',tag(data.poolWrong));
   localStorage.setItem(PROFILE_PREFIX+'wp_correct',tag(data.poolCorrect));
   localStorage.removeItem(PROFILE_PREFIX+'wp_round_v71');

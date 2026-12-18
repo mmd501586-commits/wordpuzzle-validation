@@ -1,4 +1,4 @@
-// V7.7.5: local append-only history. The storage identity stays unchanged.
+// V7.7.6: local append-only history. The storage identity stays unchanged.
 (() => {
   const PREFIX='wp_trial_v741:history:', DB='wp_trial_v741:learning_history';
   const uniqueId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
@@ -57,7 +57,7 @@
       // An upgraded unfinished round has no invented history for its earlier part.
       round.historyCoverage=round.historyCoverage||(type==='round_started'?'from_start':'partial');
       const event={id:uniqueId(),at:new Date(now).toISOString(),tabId,roundId:round.id,
-        generation:storageGeneration,version:'V7.7.5',layer,type,phase:round.phase,
+        generation:storageGeneration,version:'V7.7.6',layer,type,phase:round.phase,
         batchId:round.id+':'+(round.phase==='review'?'practice:'+((round.testCount||0)+1):'test:'+(round.testCount||0)),
         page:typeof currentPage==='number'?currentPage:null,elapsedMs:round.elapsedMs??round.elapsed*1000,data};
       pending.push(event);
@@ -141,6 +141,7 @@
     if(running)await running;
     try{
       // A persistent reset marker fences recovered outboxes and other tabs too.
+      FocusRestore.clear();
       ownEpoch=uniqueId();localStorage.setItem(PREFIX+'epoch',ownEpoch);
       const db=await openDB();await new Promise((resolve,reject)=>{
         const tx=db.transaction(['events','rounds'],'readwrite');tx.objectStore('events').clear();tx.objectStore('rounds').clear();
@@ -150,7 +151,7 @@
       keys.forEach(key=>localStorage.removeItem(key));pending=[];summaries.clear();failure='';
     }finally{clearing=false;}
   }
-  window.LearningHistory={record,flush,exportAll,clear};
+  window.LearningHistory={record,flush,exportAll,clear,prepareFocus:()=>FocusRestore.prepare(openDB)};
   window.recordLearning=(type,data)=>record('learning',type,data);
   const dialog=document.createElement('dialog');dialog.id='history-dialog';dialog.setAttribute('aria-labelledby','history-title');
   dialog.innerHTML='<h2 id="history-title">每轮学习记录</h2><p>保存在当前浏览器；开始新一轮会保留旧记录。设置中的“下载 JSON”包含全部记录。</p><label>轮次 <select id="history-round-select"></select></label><p id="history-summary"></p><label>记录类型 <select id="history-layer"><option value="all">全部</option><option value="learning">学习流程</option><option value="interaction">页面操作</option></select></label><ol id="history-events"></ol><button type="button" class="btn-sm" id="history-more">再显示 50 条</button><p><button type="button" class="btn-confirm" id="history-export-round">导出这一轮 JSON</button></p><form method="dialog"><button class="btn-sm">返回学习</button></form>';
