@@ -65,10 +65,16 @@ function hidePanels(){closeTimePrompt();closeWordSound();['result','review','pau
 function hideKeyboard(){if(document.activeElement instanceof HTMLElement)document.activeElement.blur();}
 function startRound(words,reason='user'){
   clearTimeout(reviewTimer);reviewBusy=false;
+  byId('end-title').textContent='这一轮收好了';
+  byId('start-next').hidden=false;byId('start-next').textContent='开始新一轮';
   const unique=deduplicate(words.map(w=>({...w})));
   if(!unique.length){showEmpty();return;}
   roundState={id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,original:unique,passed:[],
     phase:'test',testWords:[],reviewBatch:[],testCount:0,elapsed:0,paused:false,startedAt:Date.now()};
+  // Freeze the baseline once. Re-tests and reloads must not count a recovered review twice.
+  const known=new Set(poolCorrect.map(wordKey));
+  roundState.initialMastered=unique.map(wordKey).filter(key=>known.has(key));
+  roundState.initialFresh=unique.filter(w=>!known.has(wordKey(w))&&!w.weight&&!w.priorityNext).length;
   recordLearning('round_started',{words:unique.map(wordKey),reason,selection:unique.map(w=>({word:wordKey(w),reason:w.selectionReason||'provided_batch'}))});
   const selected=new Set(unique.map(wordKey));
   poolWrong.forEach(w=>w.sessionsSinceSeen=selected.has(wordKey(w))?0:(w.sessionsSinceSeen||0)+1);
@@ -104,21 +110,33 @@ function renderPageNav(){
 }
 function recordTest(w,correct,answer='',reason='submitted'){
   const key=wordKey(w);
-  const obj=poolWrong.find(x=>wordKey(x)===key)||poolCorrect.find(x=>wordKey(x)===key);
-  if(!obj)return;
-  if(correct){
-    if(!roundState.passed.includes(key))roundState.passed.push(key);
-    poolWrong=poolWrong.filter(x=>wordKey(x)!==key);
-    if(!poolCorrect.some(x=>wordKey(x)===key))poolCorrect.push(obj);
-    // Same-day retries cannot repeatedly inflate the long-term interval.
-    if(!obj.lastPassedAt||!obj.repetitions||Date.now()-obj.lastPassedAt>=864e5)sm2OnCorrect(obj);
-    obj.lastPassedAt=Date.now();obj.priorityNext=false;
-  }else{
-    poolCorrect=poolCorrect.filter(x=>wordKey(x)!==key);
-    if(!poolWrong.some(x=>wordKey(x)===key))poolWrong.push(obj);
-    sm2OnWrong(obj);obj.weight=(obj.weight||0)+10;obj.lastFailedAt=Date.now();obj.nextReview=Date.now();
+  const known=poolCorrect.find(x=>wordKey(x)===key);
+  const obj=known||poolWrong.find(x=>wordKey(x)===key);
+  if(!obj||roundState.passed.includes(key)||(known&&isGraduated(known)))return;
+  const now=Date.now();
+  const due=!!known&&isDue(known,roundState.startedAt);
+  const first=roundState.testCount===0;
+  const credit=!!(correct&&due&&first&&known.nextReview>0);
+  // Unseen timeout pages remain in the batch. They are not evidence of forgetting.
+  if(reason!=='timeout_unshown'){
+    if(obj.priorityNext)obj.focusReview=true;
+    if(correct){
+      roundState.passed.push(key);
+      poolWrong=poolWrong.filter(x=>wordKey(x)!==key);
+      if(!known)poolCorrect.push(obj);
+      if(!known||due)schedulePass(obj,credit,now);
+    }else{
+      if(known)obj.focusReview=true;
+      poolCorrect=poolCorrect.filter(x=>wordKey(x)!==key);
+      if(known)poolWrong.push(obj);
+      obj.reviewPasses=0;obj.repetitions=0;obj.interval=1;
+      obj.easeFactor=Math.max(1.3,(obj.easeFactor||2.5)-0.2);
+      obj.weight=(obj.weight||0)+10;obj.lastFailedAt=now;obj.nextReview=now;
+    }
   }
-  recordLearning('word_result',{word:key,correct,answer,reason,passed:[...roundState.passed],remaining:remainingWords().map(wordKey)});
+  recordLearning('word_result',{word:key,correct,answer,reason,passed:[...roundState.passed],
+    remaining:remainingWords().map(wordKey),reviewCredit:credit,reviewPasses:reviewCount(obj),
+    graduated:isGraduated(obj),focusReview:isFocus(obj),nextReview:obj.nextReview});
 }
 function submitPage(fromTimeout=false){
   if(pageSubmitted||roundState.phase!=='test'||roundState.paused||(!fromTimeout&&roundState.countdown?.expired))return;
@@ -141,6 +159,18 @@ function submitPage(fromTimeout=false){
   updateDashboard();renderPageNav();updateRoundProgress();saveSession();
 }
 function skipPage(){if(roundState.countdown?.expired){syncLearningClock();return;}submitPage();currentPage++;if(currentPage<pages.length)showCurrentPage();else showFinalResults();}
+function showRoundMix(){
+  const box=byId('round-mix'),{original,initialMastered,initialFresh}=roundState;
+  // Existing rounds from older versions have no verified baseline.
+  box.hidden=!Array.isArray(initialMastered);
+  if(box.hidden)return;
+  const now=new Set(poolCorrect.map(wordKey)),before=new Set(initialMastered);
+  const gained=original.filter(w=>!before.has(wordKey(w))&&now.has(wordKey(w))).length;
+  const lost=initialMastered.filter(key=>!now.has(key)).length;
+  const delta=gained-lost,change=delta>0?'净增':delta<0?'净减':'净变';
+  const hard=original.length-before.size-initialFresh;
+  box.textContent=`新词 ${initialFresh} · 待加强 ${hard} · 已掌握复习 ${before.size}\n已掌握：转入 ${gained} · 退回 ${lost} · ${change} ${Math.abs(delta)}`;
+}
 function showFinalResults(){
   roundState.phase='result';hideKeyboard();hidePanels();byId('game').style.display='none';
   const remaining=remainingWords();
@@ -152,7 +182,13 @@ function showFinalResults(){
   byId('r-time').textContent=fmt(roundState.elapsed);
   byId('r-list').style.display=remaining.length?'block':'none';
   byId('r-list').replaceChildren();
+  showRoundMix();
+  byId('round-graduated').textContent=`本轮毕业 ${roundState.graduates?.length||0} · 累计毕业 ${progressCounts().graduated} 词`;
   remaining.forEach(w=>byId('r-list').append(renderWrongWordSound(w)));
+  const passedSounds=byId('passed-sounds');
+  passedSounds.open=false;passedSounds.hidden=!roundState.passed.length;
+  passedSounds.querySelector('div').replaceChildren(...roundState.original
+    .filter(w=>roundState.passed.includes(wordKey(w))).map(w=>renderWrongWordSound(w,true)));
   byId('r-btn').style.display=remaining.length?'block':'none';
   byId('r-btn').textContent=canFinish()?`再练这 ${remaining.length} 个词`:(roundState.testCount?'继续巩固':'开始复习');
   byId('end-btn').style.display=canFinish()?'block':'none';
@@ -168,7 +204,18 @@ function startReview(list){
   recordLearning('practice_pass_started',{pass:reviewRound,words:reviewQueue.map(wordKey)});
   showReviewCard();updateRoundProgress();saveSession();
 }
+for(const [id,rate] of [['listen-normal',.9],['listen-slow',.65]]){
+  const button=byId(id);
+  button.addEventListener('mousedown',event=>event.preventDefault());
+  button.onclick=()=>{
+    if(roundState?.phase!=='review'||roundState.paused||reviewBusy||!reviewQueue.length)return;
+    playWordSound(reviewQueue[0].w,rate,byId('listen-status'));
+    byId('rv-input').focus({preventScroll:true});
+  };
+}
 function showReviewCard(){
+  stopWordSound();
+  byId('listen-normal').disabled=byId('listen-slow').disabled=false;
   reviewBusy=false;
   if(!reviewQueue.length){endReviewRound();return;}
   const w=reviewQueue[0];byId('rv-round').textContent=reviewRound;
@@ -179,6 +226,8 @@ function showReviewCard(){
 }
 function checkReview(){
   if(reviewBusy||roundState.phase!=='review'||roundState.paused||!reviewQueue.length)return;
+  stopWordSound();
+  byId('listen-normal').disabled=byId('listen-slow').disabled=true;
   reviewBusy=true;const w=reviewQueue.shift();
   const correct=byId('rv-input').value.toLowerCase().trim()===w.w.toLowerCase();
   recordLearning('practice_answer',{word:wordKey(w),answer:byId('rv-input').value,correct,pass:reviewRound,passed:[...roundState.passed]});
@@ -215,19 +264,29 @@ function resumeRound(){
   recordLearning('round_resumed',{passed:[...roundState.passed]});
   if(roundState.phase==='review')byId('rv-input').focus();saveSession();
 }
+function showEndProgress(){
+  const s=progressCounts();
+  byId('end-progress').textContent=`已接触 ${s.seen} / ${s.total} · 已毕业 ${s.graduated} / ${s.total}`;
+}
 function endRound(){
   if(!roundState||!canFinish())return;
   clearTimeout(reviewTimer);reviewBusy=false;
-  remainingWords().forEach(w=>{const obj=poolWrong.find(x=>wordKey(x)===wordKey(w))||poolCorrect.find(x=>wordKey(x)===wordKey(w));if(obj){obj.priorityNext=true;obj.nextReview=Date.now();}});
+  remainingWords().forEach(w=>{const obj=poolWrong.find(x=>wordKey(x)===wordKey(w))||poolCorrect.find(x=>wordKey(x)===wordKey(w));if(obj){obj.priorityNext=true;obj.focusReview=true;obj.nextReview=Date.now();}});
   roundState.phase='ended';roundState.paused=false;
   recordLearning('round_ended',{passed:[...roundState.passed],remaining:remainingWords().map(wordKey)});
   hideKeyboard();hidePanels();byId('game').style.display='none';byId('ended').style.display='flex';
   byId('end-summary').textContent=`本轮通过 ${roundState.passed.length} 个词。${remainingWords().length?'剩余 '+remainingWords().length+' 个已安排优先复习。':'下次按到期时间复习。'}`;
   updateDashboard();saveSession();
+  if(finishMessage())showEmpty();else showEndProgress();
 }
 function showEmpty(){
   hidePanels();byId('game').style.display='none';byId('ended').style.display='flex';
-  byId('end-summary').textContent='当前没有待学或到期词，休息一下，下次再来。';
+  const s=progressCounts(),done=s.total>0&&s.graduated===s.total;
+  byId('end-title').textContent=done?'整本词表已完成':'这一轮收好了';
+  byId('end-summary').textContent=finishMessage();
+  showEndProgress();
+  byId('start-next').hidden=done;
+  byId('start-next').textContent='检查到期复习';
 }
 function restoreSession(){
   let snapshot;
@@ -272,6 +331,7 @@ byId('btn-submit').addEventListener('click',()=>{
   if(!pageSubmitted)submitPage();else{currentPage++;if(currentPage<pages.length)showCurrentPage();else showFinalResults();}
 });
 byId('btn-skip').addEventListener('click',skipPage);
+byId('end-export').addEventListener('click',exportData);
 byId('rv-input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkReview();}});
 document.addEventListener('input',saveSession);
 document.addEventListener('keyup',saveSession);
@@ -289,7 +349,7 @@ document.querySelectorAll('.result-card,.review-card').forEach(card=>{const warn
 initializeUnifiedApplication(()=>{
 try{loadData();updateDashboard();if(!restoreSession()&&!storageFailed)startNewGame('startup');}
 catch(e){storageFailed=true;byId('save-status').textContent='学习记录暂时无法读取，已停止初始化；请保留页面和原数据。';}
-if(storageFailed){byId('game').style.display='none';byId('ended').style.display='flex';byId('end-summary').textContent='存档暂时无法读取。请先在设置中导出记录，原存档未被覆盖。';byId('start-next').disabled=true;}
+if(storageFailed){byId('end-export').hidden=true;byId('game').style.display='none';byId('ended').style.display='flex';byId('end-summary').textContent='存档暂时无法读取。请先在设置中导出记录，原存档未被覆盖。';byId('start-next').disabled=true;}
 if(storageFailed)showTransferRecoveryActions();
 
 });

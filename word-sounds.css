@@ -20,3 +20,15 @@
 .word-sound-dialog .sound-parts>span{flex-direction:column;gap:3px;max-width:100%;border-radius:18px}
 .word-sound-dialog .sound-part-letters{font-size:.75rem;line-height:1.1;font-weight:600;overflow-wrap:anywhere}
 .word-sound-dialog .sound-part-ipa{font-size:1.15rem;font-weight:400;overflow-wrap:anywhere}
+
+#round-mix{white-space:pre-line;font-size:.82rem;line-height:1.7;margin:10px 0;color:var(--primary)}
+#passed-sounds{font-size:.85rem;text-align:left;margin:10px 0;color:var(--primary)}
+#passed-sounds summary{padding:8px 0;cursor:pointer}
+#passed-sounds>div{max-height:25vh;overflow:auto;background:var(--surface-dim);padding:8px;border-radius:var(--radius-sm)}
+.wrong-word-sound{display:flex;align-items:center;justify-content:space-between;gap:4px;overflow-wrap:anywhere}
+.wrong-word-sound .sound-trigger{color:var(--primary);min-height:40px;flex:none;font-weight:700}
+#review .review-cn{margin-bottom:8px}
+.practice-sounds{display:flex;justify-content:center;gap:10px}
+.practice-sounds button{padding:6px 16px;font:inherit;font-size:.9rem;font-weight:700;border:1px solid var(--border);border-radius:24px;background:var(--surface-dim);color:var(--primary);min-height:44px;cursor:pointer}
+.practice-sounds button:disabled{opacity:.5}
+#listen-status{font-size:.75rem;min-height:22px;line-height:22px;color:var(--muted)}

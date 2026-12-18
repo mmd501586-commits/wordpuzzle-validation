@@ -1,4 +1,4 @@
-// V7.7.2: local append-only history. The profile and learning algorithm stay unchanged.
+// V7.7.4: local append-only history. The storage identity stays unchanged.
 (() => {
   const PREFIX='wp_trial_v741:history:', DB='wp_trial_v741:learning_history';
   const uniqueId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
@@ -57,7 +57,7 @@
       // An upgraded unfinished round has no invented history for its earlier part.
       round.historyCoverage=round.historyCoverage||(type==='round_started'?'from_start':'partial');
       const event={id:uniqueId(),at:new Date(now).toISOString(),tabId,roundId:round.id,
-        generation:storageGeneration,version:'V7.7.2',layer,type,phase:round.phase,
+        generation:storageGeneration,version:'V7.7.4',layer,type,phase:round.phase,
         batchId:round.id+':'+(round.phase==='review'?'practice:'+((round.testCount||0)+1):'test:'+(round.testCount||0)),
         page:typeof currentPage==='number'?currentPage:null,elapsedMs:round.elapsedMs??round.elapsed*1000,data};
       pending.push(event);
@@ -157,6 +157,10 @@
   document.body.append(dialog);let loaded=null,visible=50;
   function detail(event){
     const d=event.data;
+    if(event.type==='word_result'&&d.reviewPasses!==undefined){
+      const mark=d.graduated?'已毕业':d.reviewCredit?`间隔复习 ${d.reviewPasses}/4`:'本次未增加毕业次数';
+      return `${d.word} · ${d.correct?'正确':'未通过'} · 输入：${d.answer||'空白'} · ${mark}`;
+    }
     if(event.type==='word_result'||event.type==='practice_answer')return `${d.word} · ${d.correct?'正确':'未通过'} · 输入：${d.answer||'空白'}${d.reason?' · '+d.reason:''}`;
     if(d.words)return d.words.join('、');
     if(event.type==='cell_edit'||event.type==='review_edit')return `${d.target}：${d.before||'空白'} → ${d.after||'空白'}`;
