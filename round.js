@@ -297,6 +297,7 @@ function restoreSession(){
   if(generation!=='initial'&&snapshot.generation!==generation)return false;
   restoring=true;
   roundState=snapshot.round;resetClockReference();poolWrong=snapshot.poolWrong.map(ensureSm2Fields);poolCorrect=snapshot.poolCorrect.map(ensureSm2Fields);
+  FocusRestore.apply(poolCorrect);
   const v=snapshot.view;
   sessionWords=v.sessionWords;pages=v.pages;currentPage=v.currentPage;allCorrectList=v.allCorrectList;allWrongList=v.allWrongList;pageSubmitted=v.pageSubmitted;
   reviewQueue=v.reviewQueue;nextRoundQueue=v.nextRoundQueue;reviewRound=v.reviewRound;

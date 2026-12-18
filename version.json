@@ -1,9 +1,9 @@
 {
-  "version": "V7.7.5",
+  "version": "V7.7.6",
   "date": "2026-12-18",
-  "status": "mobile-progress",
-  "registeredVersions": 29,
-  "cacheName": "wordpuzzle-main-v775-20261218",
+  "status": "focus-restore",
+  "registeredVersions": 30,
+  "cacheName": "wordpuzzle-main-v776-20261218",
   "history": [
     {
       "version": "V4.3",
@@ -149,6 +149,11 @@
       "version": "V7.7.5",
       "date": "2026-12-18",
       "summary": "手机同排显示五类词数，分列词汇覆盖和毕业进度，倒计时紧邻本轮目标"
+    },
+    {
+      "version": "V7.7.6",
+      "date": "2026-12-18",
+      "summary": "在本机核对旧轮次后补记重点复习，保留原复习次数、到期时间、当前轮次和历史"
     }
   ]
 }
