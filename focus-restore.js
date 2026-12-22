@@ -46,7 +46,7 @@ const FocusRestore=(()=>{
       }
       // The approved legacy prefix precedes records made by the new scheduler.
       if(rows.length<512||rows.some(e=>e.generation===generation&&
-        ['V7.7.4','V7.7.5','V7.7.6'].includes(e.version)))return null;
+        ['V7.7.4','V7.7.5','V7.7.6','V7.7.7'].includes(e.version)))return null;
       after=rows[rows.length-1].seq;
     }
   }

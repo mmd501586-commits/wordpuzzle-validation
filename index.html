@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
-<title>WordPuzzle V7.7.6 · 补记重点复习</title>
+<title>WordPuzzle V7.7.7 · 单词独立编号</title>
 <!-- PWA -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#1a4a3a">
@@ -141,7 +141,7 @@ body{
 }
 .grid-box:not(.islands){
   /* 5px padding and 2px gaps, with the same 42px cell and 500px board limits. */
-  --edge:min(42px,calc((min(100vw - 42px,500px) - 8px) / var(--board-side) - 2px));
+  --edge:min(42px,calc((min(100vw - 42px,500px) - 8px - var(--left-room,0px)) / var(--board-side) - 2px));
   grid-template-columns:repeat(var(--board-side),var(--edge));
 }
 .grid-box:not(.islands) .cell{width:var(--edge);height:var(--edge)}
@@ -298,7 +298,7 @@ body{
 <body>
 
 <div class="header">
-  <div><div class="header-title">Word<span>Puzzle</span></div><button class="version-link" onclick="document.getElementById('version-history').showModal()">V7.7.6 · 2026-12-18 · 版本记录</button></div>
+  <div><div class="header-title">Word<span>Puzzle</span></div><button class="version-link" onclick="document.getElementById('version-history').showModal()">V7.7.7 · 2026-12-22 · 版本记录</button></div>
   <div class="header-right">
     <button class="btn-icon" onclick="toggleSettings()" title="设置">&#9881;</button>
   </div>
@@ -307,7 +307,7 @@ body{
 <div class="settings-panel" id="settings">
   <div class="settings-row" id="install-row" style="display:none"><span class="settings-label">安装到主屏</span><button class="btn-sm" onclick="installApp()">立即安装</button></div>
   <div class="settings-row"><span class="settings-label">应用更新</span><button class="btn-sm" id="check-update">检查更新</button><button class="btn-sm" id="apply-update" hidden>保存并刷新</button></div>
-  <p id="update-status" class="update-status">当前 V7.7.6</p>
+  <p id="update-status" class="update-status">当前 V7.7.7</p>
   <div class="settings-row"><span id="audio-cache-status" class="settings-label">离线读音准备中</span><button class="btn-sm" id="retry-audio-cache">重试缓存</button></div>
   <div class="settings-row"><span class="settings-label">接续旧版或其他浏览器进度</span><button class="btn-sm" id="open-transfer" onclick="openTransferDialog()">接续进度</button></div>
   <div class="settings-row"><span class="settings-label">每轮过程记录</span><button class="btn-sm" id="open-history">查看记录</button></div>
@@ -404,7 +404,7 @@ body{
  <div class="result-card"><div class="result-icon">🌙</div><h2>先休息一下</h2><p id="pause-summary"></p><p>下次回来，继续这一轮。</p><button class="btn-confirm" id="resume-btn" onclick="resumeRound()">继续上次练习</button><button class="btn-sm end-choice" id="pause-end-btn" onclick="endRound()">结束本轮</button><button class="btn-sm end-choice" onclick="openLearningHistory()">查看学习记录</button></div>
 </div>
 <div class="result-overlay" id="ended"><div class="result-card"><div class="result-icon">🌿</div><h2 id="end-title">这一轮收好了</h2><p id="end-summary"></p><p id="end-progress"></p><button class="btn-confirm" id="start-next" onclick="startNewGame()">开始新一轮</button><button class="btn-sm end-choice" onclick="openLearningHistory()">查看学习记录</button><button type="button" class="btn-sm end-choice" id="end-export">下载 JSON</button></div></div>
-<dialog id="version-history"><h2>版本足迹</h2><p>当前 V7.7.6 · 2026-12-18 · 补记重点复习</p><p>第 30 个版本登记条目（含 29 个历史标识）。登记数不等于完整发布次数。</p><ol id="version-items"></ol><form method="dialog"><button class="btn-confirm">关闭</button></form></dialog>
+<dialog id="version-history"><h2>版本足迹</h2><p>当前 V7.7.7 · 2026-12-22 · 单词独立编号</p><p>第 31 个版本登记条目（含 30 个历史标识）。登记数不等于完整发布次数。</p><ol id="version-items"></ol><form method="dialog"><button class="btn-confirm">关闭</button></form></dialog>
 
 <script>
 // ======================== FULL DB (V4.8 词库完整保留) ========================
@@ -547,9 +547,9 @@ function generateGrid(words){
     let r,c;
     if(sd==='across'){r=Math.floor(S/2);c=Math.floor((S-first.w.length)/2);}
     else{r=Math.floor((S-first.w.length)/2);c=Math.floor(S/2);}
-    placeWord(grid,first,r,c,sd,1);
-    placed.push({...first,num:1,row:r,col:c,dir:sd});
-    let num=2;
+    const seed={...first,row:r,col:c,dir:sd};
+    placeWord(grid,seed);
+    placed.push(seed);
     for(let i=1;i<list.length;i++){
       let w=list[i],cand=[];
       for(let p of placed){
@@ -572,17 +572,22 @@ function generateGrid(words){
       }
       if(cand.length){
         cand.sort((a,b)=>b.s-a.s);let b=cand[0];
-        placeWord(grid,w,b.nr,b.nc,b.nd,num);
-        let assigned=grid[b.nr][b.nc].num;
-        placed.push({...w,num:assigned,row:b.nr,col:b.nc,dir:b.nd});
-        if(assigned===num)num++;
+        const next={...w,row:b.nr,col:b.nc,dir:b.nd};
+        placeWord(grid,next);
+        placed.push(next);
       }
     }
     if(!best||placed.length>best.placed.length)best={grid,placed,S};
     if(best.placed.length===words.length)break;
   }
   if(best.placed.length!==words.length){generateIslands(words);return;}
-  placedWords=best.placed;
+  // Keep the original clue order, including both words at a shared start.
+  placedWords=[];
+  for(const word of best.placed){
+    const starts=best.grid[word.row][word.col].starts;
+    if(starts[0]===word)placedWords.push(...starts);
+  }
+  placedWords.forEach((word,i)=>word.num=i+1);
   renderBoard(best.grid,best.S);
 }
 function inBounds(S,r,c){return r>=0&&c>=0&&r<S&&c<S;}
@@ -613,29 +618,48 @@ function canPlace(grid,word,row,col,dir){
   }
   return crosses>0?{ok:true,crosses}:{ok:false};
 }
-function placeWord(grid,wObj,row,col,dir,num){
+function placeWord(grid,wObj){
+  const {row,col,dir}=wObj;
   for(let i=0;i<wObj.w.length;i++){
     let r=dir==='across'?row:row+i,c=dir==='across'?col+i:col;
-    let ex=grid[r][c]||{char:wObj.w[i],num:null,inAcross:false,inDown:false};
+    let ex=grid[r][c]||{char:wObj.w[i],starts:[],inAcross:false,inDown:false};
     if(dir==='across')ex.inAcross=true;if(dir==='down')ex.inDown=true;
-    if(i===0&&!ex.num)ex.num=num;grid[r][c]=ex;
+    if(i===0)ex.starts.push(wObj);
+    grid[r][c]=ex;
   }
 }
 
 // ======================== RENDERING ========================
+function renderStart(cell,word,shared){
+  const number=document.createElement('span');
+  number.className='cell-num';number.textContent=word.num;
+  if(!shared){cell.append(number);return;}
+  // canPlace keeps the square immediately before each word empty.
+  const marker=document.createElement('button');
+  marker.type='button';marker.className='start-marker '+word.dir;
+  marker.dataset.num=word.num;
+  marker.setAttribute('aria-label',word.num+' '+(word.dir==='across'?'横向':'纵向')+' '+word.c);
+  const arrow=document.createElement('span');
+  arrow.textContent=word.dir==='across'?'→':'↓';
+  marker.append(number,arrow);
+  marker.onclick=()=>focusWord(word);
+  cell.append(marker);
+}
 function renderBoard(grid,S){
   const box=document.getElementById('grid');
   islandMode=false;lastGridSize=S;box.classList.remove('islands');
   box.innerHTML='';
   // A change of viewport width must not rebuild the board or reset the inputs.
   box.style.setProperty('--board-side',S);
+  box.classList.toggle('left-start',grid.some(row=>row[0]?.starts?.length>1));
+  box.classList.toggle('top-start',grid[0].some(cell=>cell?.starts?.length>1));
   for(let r=0;r<S;r++){
     for(let c=0;c<S;c++){
       let d=grid[r][c],div=document.createElement('div');
       div.className=d?'cell':'cell black';
       if(d){
         div.dataset.r=r;div.dataset.c=c;div.dataset.ha=!!d.inAcross;div.dataset.hd=!!d.inDown;
-        if(d.num)div.innerHTML=`<span class="cell-num">${d.num}</span>`;
+        d.starts?.forEach(word=>renderStart(div,word,d.starts.length>1));
         let inp=document.createElement('input');inp.maxLength=1;inp.autocomplete='off';inp.setAttribute('autocapitalize','off');inp.setAttribute('autocorrect','off');inp.spellcheck=false;inp.setAttribute('aria-label',`第${r+1}行第${c+1}格`);
         bindGridInput(inp,r,c,d);
         div.appendChild(inp);
@@ -647,15 +671,15 @@ function renderBoard(grid,S){
 }
 function renderClues(){
   const el=document.getElementById('clues');el.innerHTML='';
-  placedWords.sort((a,b)=>a.num-b.num).forEach(w=>{
+  placedWords.forEach(w=>{
     let d=document.createElement('div');d.className='clue';
+    d.dataset.num=w.num;
     let arrow=w.dir==='across'?'→':'↓';
     d.innerHTML=`<span class="clue-n">${w.num}</span><span class="clue-dir">${arrow}</span><span class="clue-cn">${w.c}</span>`;
-    d.onclick=()=>focusWord(w.num,w.dir);el.appendChild(d);
+    d.onclick=()=>focusWord(w);el.appendChild(d);
   });
 }
-function focusWord(num,dir){
-  let pw=placedWords.find(w=>w.num===num&&w.dir===dir)||placedWords.find(w=>w.num===num);
+function focusWord(pw){
   if(!pw||pageSubmitted)return;inputDirection=pw.dir;activeGridWord=pw;
   let div=document.querySelector(`div[data-r="${pw.row}"][data-c="${pw.col}"]`);
   if(div){let inp=div.querySelector('input');if(inp){inp.focus();inp.select();}}
@@ -686,11 +710,16 @@ function handleCellClick(e,r,c,d){
   const chosen=switchingDirection?candidates.find(w=>w.dir!==inputDirection):
     current||candidates.find(w=>w.dir===inputDirection)||candidates[0];
   if(!chosen)return;
-  if(chosen!==activeGridWord){focusWord(chosen.num,chosen.dir);}
+  if(chosen!==activeGridWord){focusWord(chosen);}
   else{inputDirection=chosen.dir;updateDirection(r,c,d);e.target.select();}
   saveSession();
 }
 function highlightWord(r,c){
+  const selected=placedWords.find(w=>w.dir===inputDirection&&wordContainsCell(w,r,c));
+  document.querySelectorAll('#clues .clue,#grid .start-marker').forEach(el=>{
+    if(Number(el.dataset.num)===selected?.num)el.setAttribute('aria-current','true');
+    else el.removeAttribute('aria-current');
+  });
   document.querySelectorAll('.cell.hl').forEach(el=>el.classList.remove('hl'));
   let dr=inputDirection==='down'?1:0,dc=inputDirection==='across'?1:0;
   let cr=r,cc=c;

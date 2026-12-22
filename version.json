@@ -1,9 +1,9 @@
 {
-  "version": "V7.7.6",
-  "date": "2026-12-18",
-  "status": "focus-restore",
-  "registeredVersions": 30,
-  "cacheName": "wordpuzzle-main-v776-20261218",
+  "version": "V7.7.7",
+  "date": "2026-12-22",
+  "status": "clue-numbers",
+  "registeredVersions": 31,
+  "cacheName": "wordpuzzle-main-v777-20261222",
   "history": [
     {
       "version": "V4.3",
@@ -154,6 +154,11 @@
       "version": "V7.7.6",
       "date": "2026-12-18",
       "summary": "在本机核对旧轮次后补记重点复习，保留原复习次数、到期时间、当前轮次和历史"
+    },
+    {
+      "version": "V7.7.7",
+      "date": "2026-12-22",
+      "summary": "每个词单独编号，共用首格时分开标出横向和纵向，点提示可看填字方向"
     }
   ]
 }

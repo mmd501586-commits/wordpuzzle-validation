@@ -1,4 +1,4 @@
-// V7.7.6: local append-only history. The storage identity stays unchanged.
+// V7.7.7: local append-only history. The storage identity stays unchanged.
 (() => {
   const PREFIX='wp_trial_v741:history:', DB='wp_trial_v741:learning_history';
   const uniqueId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
@@ -57,7 +57,7 @@
       // An upgraded unfinished round has no invented history for its earlier part.
       round.historyCoverage=round.historyCoverage||(type==='round_started'?'from_start':'partial');
       const event={id:uniqueId(),at:new Date(now).toISOString(),tabId,roundId:round.id,
-        generation:storageGeneration,version:'V7.7.6',layer,type,phase:round.phase,
+        generation:storageGeneration,version:'V7.7.7',layer,type,phase:round.phase,
         batchId:round.id+':'+(round.phase==='review'?'practice:'+((round.testCount||0)+1):'test:'+(round.testCount||0)),
         page:typeof currentPage==='number'?currentPage:null,elapsedMs:round.elapsedMs??round.elapsed*1000,data};
       pending.push(event);
@@ -200,6 +200,7 @@
   };
   function target(node){
     if(!(node instanceof Element))return null;
+    const marker=node.closest('#grid .start-marker');if(marker)return 'clue:'+marker.textContent.trim();
     const cell=node.closest('#grid .cell');if(cell)return `cell:${cell.dataset.r},${cell.dataset.c}`;
     if(node.id)return node.id;
     const clue=node.closest('#clues .clue');if(clue)return 'clue:'+clue.textContent.trim();
