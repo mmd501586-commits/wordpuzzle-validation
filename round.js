@@ -22,7 +22,7 @@ function renderIslands(words){
       const d={inAcross:w.dir==='across',inDown:w.dir==='down'};
       const cell=document.createElement('div');cell.className='cell';
       cell.dataset.r=r;cell.dataset.c=c;cell.dataset.ha=d.inAcross;cell.dataset.hd=d.inDown;
-      if(!i){const n=document.createElement('span');n.className='cell-num';n.textContent=w.num;cell.append(n);}
+      if(!i)renderStart(cell,w,false);
       const input=document.createElement('input');input.maxLength=1;input.autocomplete='off';input.spellcheck=false;
       input.setAttribute('autocapitalize','off');input.setAttribute('autocorrect','off');
       input.setAttribute('aria-label',`${w.c} 第${i+1}个字母`);
@@ -154,6 +154,7 @@ function submitPage(fromTimeout=false){
     if(pw)flashWord(pw,right?'correct-flash':'wrong-flash');
   });
   document.querySelectorAll('#grid input').forEach(inp=>inp.disabled=true);
+  document.querySelectorAll('#grid .start-marker').forEach(marker=>marker.disabled=true);
   byId('btn-skip').style.display='none';
   byId('btn-submit').textContent=currentPage<pages.length-1?'下一页 →':'查看结果 →';
   updateDashboard();renderPageNav();updateRoundProgress();saveSession();
@@ -306,10 +307,18 @@ function restoreSession(){
   hidePanels();
   if(roundState.phase==='test'){
     byId('game').style.display='flex';placedWords=v.placedWords;
+    // V7.7.6 stored a shared number. Resolve both references by the old
+    // (number, direction) pair before numbering the saved clue list.
+    const savedWord=ref=>placedWords.find(w=>w.num===ref?.num&&w.dir===ref?.dir);
+    const selected=savedWord(v.activeWord),resume=savedWord(roundState.countdown?.resumeWord);
+    placedWords.forEach((word,i)=>word.num=i+1);
+    if(resume)roundState.countdown.resumeWord.num=resume.num;
     if(v.islandMode)renderIslands(placedWords);
-    else{const grid=Array.from({length:v.gridSize},()=>Array(v.gridSize).fill(null));placedWords.forEach(w=>placeWord(grid,w,w.row,w.col,w.dir,w.num));renderBoard(grid,v.gridSize);}
+    else{const grid=Array.from({length:v.gridSize},()=>Array(v.gridSize).fill(null));placedWords.forEach(w=>placeWord(grid,w));renderBoard(grid,v.gridSize);}
     document.querySelectorAll('#grid input').forEach(el=>{el.value=v.values[`${el.parentElement.dataset.r},${el.parentElement.dataset.c}`]||'';el.disabled=pageSubmitted;});
-    inputDirection=v.inputDirection;activeGridWord=placedWords.find(w=>w.num===v.activeWord?.num&&w.dir===v.activeWord?.dir)||null;renderPageNav();
+    document.querySelectorAll('#grid .start-marker').forEach(marker=>marker.disabled=pageSubmitted);
+    inputDirection=v.inputDirection;activeGridWord=selected||null;renderPageNav();
+    if(selected&&!pageSubmitted)highlightWord(selected.row,selected.col);
     byId('btn-submit').textContent=pageSubmitted?(currentPage<pages.length-1?'下一页 →':'查看结果 →'):'提交';
     byId('btn-skip').style.display=!pageSubmitted&&currentPage<pages.length-1?'inline':'none';
   }else if(roundState.phase==='review'){
